@@ -17,26 +17,19 @@ def send_digest(html_body: str, subject: str = None) -> bool:
         print("SMTP not configured, skipping email")
         return False
     msg = MIMEMultipart("alternative")
-    msg["Subject"] = subject or f"📊 技术热点日报 — {datetime.now().strftime('%Y-%m-%d')}"
+    msg["Subject"] = subject or f"Tech Hotspot Daily - {datetime.now().strftime('%Y-%m-%d')}"
     msg["From"] = user
     msg["To"] = mail_to
-    # 纯文本 fallback
-    import re
-    plain = re.sub(r'<[^>]+>', '', html_body)
-    plain = re.sub(r'\n{3,}', '\n\n', plain)
-    msg.attach(MIMEText(plain.strip(), "plain", "utf-8"))
     msg.attach(MIMEText(html_body, "html", "utf-8"))
     try:
         if port == 465:
-            with smtplib.SMTP_SSL(host, port, timeout=10) as server:
-                server.login(user, password)
-                server.sendmail(user, mail_to, msg.as_string())
+            s = smtplib.SMTP_SSL(host, port, timeout=10)
         else:
-            with smtplib.SMTP(host, port, timeout=10) as server:
-                server.starttls()
-                server.login(user, password)
-                server.sendmail(user, mail_to, msg.as_string())
-        print(f"Email sent to {mail_to}")
+            s = smtplib.SMTP(host, port, timeout=10)
+            s.starttls()
+        s.login(user, password)
+        s.send_message(msg)
+        s.quit()
         return True
     except Exception as e:
         print(f"Email send failed: {e}")
@@ -45,54 +38,40 @@ def send_digest(html_body: str, subject: str = None) -> bool:
 
 def build_digest_html(trends: list[dict], sources: dict) -> str:
     date = datetime.now().strftime('%Y-%m-%d')
-    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+    medals = {1: "1st", 2: "2nd", 3: "3rd"}
 
     rank_rows = ""
-    max_count = max((t["count"] for t in trends), default=1)
     for i, t in enumerate(trends[:10], 1):
         medal = medals.get(i, str(i))
-        rank_rows += f"""
-        <tr>
-          <td style="padding:8px;text-align:center;font-size:16px">{medal}</td>
-          <td style="padding:8px;font-size:14px"><b>{t['keyword']}</b></td>
-          <td style="padding:8px;text-align:right;font-size:14px;color:#666">{t['count']}次</td>
-        </tr>"""
+        rank_rows += f"<tr><td style=\"padding:6px;text-align:center\">{medal}</td><td style=\"padding:6px\"><b>{t['keyword']}</b></td><td style=\"padding:6px;text-align:right;color:#666\">{t['count']}</td></tr>"
 
     src_rows = ""
     total = sum(sources.values()) or 1
     for name, count in sorted(sources.items(), key=lambda x: -x[1]):
         pct = int(count / total * 100)
-        src_rows += f"""
-        <tr>
-          <td style="padding:8px;font-size:14px">{name}</td>
-          <td style="padding:8px;text-align:right;font-size:14px">{count}篇</td>
-          <td style="padding:8px;text-align:right;font-size:12px;color:#999">{pct}%</td>
-        </tr>"""
+        src_rows += f"<tr><td style=\"padding:6px\">{name}</td><td style=\"padding:6px;text-align:right\">{count}</td><td style=\"padding:6px;text-align:right;color:#666\">{pct}%</td></tr>"
 
-    return f"""<html>
-<body style="margin:0;padding:20px;font-family:'Microsoft YaHei','微软雅黑',arial,sans-serif;background-color:#f4f4f4">
-<table width="600" align="center" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:8px;overflow:hidden">
-<tr><td style="background-color:#4f46e5;padding:20px;text-align:center">
-<h1 style="margin:0;font-size:22px;color:#ffffff">📊 技术热点日报</h1>
-<p style="margin:4px 0 0;font-size:13px;color:#c7d2fe">{date}</p>
-</td></tr>
-<tr><td style="padding:16px">
-<h2 style="margin:0 0 12px;font-size:16px;color:#333">🔥 今日热词 Top 10</h2>
+    if not rank_rows:
+        rank_rows = "<tr><td colspan=\"3\" style=\"padding:12px;text-align:center;color:#999\">No data available</td></tr>"
+    if not src_rows:
+        src_rows = "<tr><td colspan=\"3\" style=\"padding:12px;text-align:center;color:#999\">No data available</td></tr>"
+
+    return f"""<html><body style="margin:0;padding:16px;font-family:arial,sans-serif">
+<table width="580" cellpadding="0" cellspacing="0" style="border:1px solid #ddd">
+<tr><td style="background:#4f46e5;padding:16px;text-align:center;color:white;font-size:18px"><b>Tech Hotspot Daily</b><br><span style="font-size:12px">{date}</span></td></tr>
+<tr><td style="padding:12px">
+<h3 style="margin:0 0 8px;font-size:14px">Top 10 Keywords</h3>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #eee">
-<tr style="background-color:#f8fafc"><th style="padding:8px;text-align:center;font-size:13px;color:#666">#</th><th style="padding:8px;text-align:left;font-size:13px;color:#666">关键词</th><th style="padding:8px;text-align:right;font-size:13px;color:#666">次数</th></tr>
+<tr style="background:#f0f0f0"><th style="padding:6px">#</th><th style="padding:6px;text-align:left">Keyword</th><th style="padding:6px;text-align:right">Count</th></tr>
 {rank_rows}
 </table>
 </td></tr>
-<tr><td style="padding:0 16px 16px">
-<h2 style="margin:0 0 12px;font-size:16px;color:#333">📡 各源数据量</h2>
+<tr><td style="padding:0 12px 12px">
+<h3 style="margin:0 0 8px;font-size:14px">Source Distribution</h3>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #eee">
-<tr style="background-color:#f8fafc"><th style="padding:8px;text-align:left;font-size:13px;color:#666">来源</th><th style="padding:8px;text-align:right;font-size:13px;color:#666">篇数</th><th style="padding:8px;text-align:right;font-size:13px;color:#666">占比</th></tr>
+<tr style="background:#f0f0f0"><th style="padding:6px;text-align:left">Source</th><th style="padding:6px;text-align:right">Articles</th><th style="padding:6px;text-align:right">%</th></tr>
 {src_rows}
 </table>
 </td></tr>
-<tr><td style="padding:16px;text-align:center;font-size:11px;color:#999;border-top:1px solid #eee">
-<p style="margin:0">由 Realtime Trends Platform 自动生成</p>
-</td></tr>
-</table>
-</body>
-</html>"""
+<tr><td style="padding:10px;text-align:center;font-size:10px;color:#999;border-top:1px solid #eee">Realtime Trends Platform</td></tr>
+</table></body></html>"""

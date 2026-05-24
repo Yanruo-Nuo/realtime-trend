@@ -2,6 +2,7 @@
 
 import os
 import json
+from datetime import datetime
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Query
 from prometheus_client import generate_latest, REGISTRY
@@ -102,8 +103,8 @@ async def trigger_digest():
         trends_data = [{"keyword": k, "count": int(c)} for k, c in trends]
         sources_raw = r.hgetall("source_counts")
         sources = {k: int(v) for k, v in sources_raw.items()}
-        html = build_digest_html(trends_data, sources)
-        sent = send_digest(html)
+        html_body = build_digest_html(trends_data, sources)
+        sent = send_digest(html_body)
         return {"sent": sent}
     except Exception as e:
         return {"sent": False, "error": str(e)}
