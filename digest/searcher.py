@@ -54,6 +54,7 @@ def _llm_summarize(title: str) -> str:
             model="qwen-plus",
             messages=[{"role": "system", "content": "你是一个专业的摘要助手，输出简洁准确的一句話摘要，不超过15字。"},
                       {"role": "user", "content": prompt}],
+            result_format="message",
             max_tokens=50,
             temperature=0.1,
         )
