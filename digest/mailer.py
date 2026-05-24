@@ -17,7 +17,7 @@ def send_digest(html_body: str, subject: str = None) -> bool:
         print("SMTP not configured, skipping email")
         return False
     msg = MIMEMultipart("alternative")
-    msg["Subject"] = subject or f"Tech Hotspot Daily - {datetime.now().strftime('%Y-%m-%d')}"
+    msg["Subject"] = subject or f"📊 技术热点日报 — {datetime.now().strftime('%Y-%m-%d')}"
     msg["From"] = user
     msg["To"] = mail_to
     msg.attach(MIMEText(html_body, "html", "utf-8"))
@@ -38,7 +38,7 @@ def send_digest(html_body: str, subject: str = None) -> bool:
 
 def build_digest_html(trends: list[dict], sources: dict) -> str:
     date = datetime.now().strftime('%Y-%m-%d')
-    medals = {1: "1st", 2: "2nd", 3: "3rd"}
+    medals = {1: "🏆", 2: "🥈", 3: "🥉"}
 
     rank_rows = ""
     for i, t in enumerate(trends[:10], 1):
@@ -52,26 +52,26 @@ def build_digest_html(trends: list[dict], sources: dict) -> str:
         src_rows += f"<tr><td style=\"padding:6px\">{name}</td><td style=\"padding:6px;text-align:right\">{count}</td><td style=\"padding:6px;text-align:right;color:#666\">{pct}%</td></tr>"
 
     if not rank_rows:
-        rank_rows = "<tr><td colspan=\"3\" style=\"padding:12px;text-align:center;color:#999\">No data available</td></tr>"
+        rank_rows = "<tr><td colspan=\"3\" style=\"padding:12px;text-align:center;color:#999\">暂无数据</td></tr>"
     if not src_rows:
-        src_rows = "<tr><td colspan=\"3\" style=\"padding:12px;text-align:center;color:#999\">No data available</td></tr>"
+        src_rows = "<tr><td colspan=\"3\" style=\"padding:12px;text-align:center;color:#999\">暂无数据</td></tr>"
 
-    return f"""<html><body style="margin:0;padding:16px;font-family:arial,sans-serif">
+    return f"""<html><body style="margin:0;padding:16px;font-family:'Microsoft YaHei','微软雅黑',arial,sans-serif">
 <table width="580" cellpadding="0" cellspacing="0" style="border:1px solid #ddd">
-<tr><td style="background:#4f46e5;padding:16px;text-align:center;color:white;font-size:18px"><b>Tech Hotspot Daily</b><br><span style="font-size:12px">{date}</span></td></tr>
+<tr><td style="background:#4f46e5;padding:16px;text-align:center;color:white;font-size:18px"><b>技术热点日报</b><br><span style="font-size:12px">{date}</span></td></tr>
 <tr><td style="padding:12px">
-<h3 style="margin:0 0 8px;font-size:14px">Top 10 Keywords</h3>
+<h3 style="margin:0 0 8px;font-size:14px">热门关键词 Top 10</h3>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #eee">
-<tr style="background:#f0f0f0"><th style="padding:6px">#</th><th style="padding:6px;text-align:left">Keyword</th><th style="padding:6px;text-align:right">Count</th></tr>
+<tr style="background:#f0f0f0"><th style="padding:6px">排行</th><th style="padding:6px;text-align:left">关键词</th><th style="padding:6px;text-align:right">次数</th></tr>
 {rank_rows}
 </table>
 </td></tr>
 <tr><td style="padding:0 12px 12px">
-<h3 style="margin:0 0 8px;font-size:14px">Source Distribution</h3>
+<h3 style="margin:0 0 8px;font-size:14px">数据来源分布</h3>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #eee">
-<tr style="background:#f0f0f0"><th style="padding:6px;text-align:left">Source</th><th style="padding:6px;text-align:right">Articles</th><th style="padding:6px;text-align:right">%</th></tr>
+<tr style="background:#f0f0f0"><th style="padding:6px;text-align:left">来源</th><th style="padding:6px;text-align:right">文章数</th><th style="padding:6px;text-align:right">占比</th></tr>
 {src_rows}
 </table>
 </td></tr>
-<tr><td style="padding:10px;text-align:center;font-size:10px;color:#999;border-top:1px solid #eee">Realtime Trends Platform</td></tr>
+<tr><td style="padding:10px;text-align:center;font-size:10px;color:#999;border-top:1px solid #eee">由 Realtime Trends Platform 自动生成</td></tr>
 </table></body></html>"""
