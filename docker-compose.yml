@@ -1,0 +1,36 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    depends_on:
+      redis:
+        condition: service_started
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - KAFKA_TOPIC=raw_tech_feeds
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+
+  spark-submit:
+    build: .
+    volumes:
+      - .:/app
+    depends_on:
+      - redis
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - KAFKA_TOPIC=raw_tech_feeds
+    command: >
+      spark-submit --master local[2]
+      --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5
+      /app/streaming/spark_job.py
