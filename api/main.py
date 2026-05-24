@@ -10,6 +10,7 @@ from fastapi.responses import Response
 
 from api.models import HotTrend, SourceSummary, HealthResponse
 from digest.mailer import build_digest_html, send_digest
+from digest.searcher import search_trends
 # from digest.scheduler import start_scheduler
 
 REDIS_HOST = os.environ.get("REDIS_HOST", "redis")
@@ -94,17 +95,26 @@ async def metrics():
 
 @app.get("/api/v1/digest")
 async def trigger_digest():
-    """手动触发邮件摘要"""
+    """手动触发邮件摘要（基于热点关键词 + Qdrant 文章检索）"""
     r = get_redis()
     if not r:
         return {"sent": False, "error": "Redis not connected"}
     try:
-        trends = r.zrevrange("hot_1h", 0, 49, withscores=True)
-        trends_data = [{"keyword": k, "count": int(c)} for k, c in trends]
-        sources_raw = r.hgetall("source_counts")
-        sources = {k: int(v) for k, v in sources_raw.items()}
-        html_body = build_digest_html(trends_data, sources)
+        # 1. 从 Redis 取热点关键词
+        trends = r.zrevrange("hot_1h", 0, 9, withscores=True)
+        keywords = [k for k, _ in trends]
+        if not keywords:
+            # fallback: 拿不到热词就发空邮件
+            html_body = build_digest_html([])
+            sent = send_digest(html_body)
+            return {"sent": sent, "articles": 0}
+
+        # 2. 搜 Qdrant
+        articles = search_trends(keywords)
+
+        # 3. 发邮件
+        html_body = build_digest_html(articles)
         sent = send_digest(html_body)
-        return {"sent": sent}
+        return {"sent": sent, "articles": len(articles), "keywords": keywords[:5]}
     except Exception as e:
         return {"sent": False, "error": str(e)}

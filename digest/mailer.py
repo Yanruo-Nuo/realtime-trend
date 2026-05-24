@@ -36,42 +36,31 @@ def send_digest(html_body: str, subject: str = None) -> bool:
         return False
 
 
-def build_digest_html(trends: list[dict], sources: dict) -> str:
+def build_digest_html(articles: list[dict]) -> str:
     date = datetime.now().strftime('%Y-%m-%d')
-    medals = {1: "🏆", 2: "🥈", 3: "🥉"}
 
-    rank_rows = ""
-    for i, t in enumerate(trends[:10], 1):
-        medal = medals.get(i, str(i))
-        rank_rows += f"<tr><td style=\"padding:6px;text-align:center\">{medal}</td><td style=\"padding:6px\"><b>{t['keyword']}</b></td><td style=\"padding:6px;text-align:right;color:#666\">{t['count']}</td></tr>"
-
-    src_rows = ""
-    total = sum(sources.values()) or 1
-    for name, count in sorted(sources.items(), key=lambda x: -x[1]):
-        pct = int(count / total * 100)
-        src_rows += f"<tr><td style=\"padding:6px\">{name}</td><td style=\"padding:6px;text-align:right\">{count}</td><td style=\"padding:6px;text-align:right;color:#666\">{pct}%</td></tr>"
-
-    if not rank_rows:
-        rank_rows = "<tr><td colspan=\"3\" style=\"padding:12px;text-align:center;color:#999\">暂无数据</td></tr>"
-    if not src_rows:
-        src_rows = "<tr><td colspan=\"3\" style=\"padding:12px;text-align:center;color:#999\">暂无数据</td></tr>"
+    rows = ""
+    if not articles:
+        rows = "<tr><td colspan=\"3\" style=\"padding:16px;text-align:center;color:#999\">暂无推荐文章</td></tr>"
+    else:
+        for i, a in enumerate(articles[:20], 1):
+            source = a.get("source", "?")
+            title = a.get("title", "")
+            url = a.get("url", "")
+            score = a.get("score", 0)
+            link = f"<a href=\"{url}\" style=\"color:#4f46e5;text-decoration:none\">{title}</a>" if url else title
+            rows += f"<tr><td style=\"padding:8px;text-align:center;vertical-align:top;font-size:13px;color:#666\">{i}</td><td style=\"padding:8px;font-size:14px\">{link}</td><td style=\"padding:8px;text-align:right;font-size:12px;color:#999;white-space:nowrap\">{source}</td></tr>"
 
     return f"""<html><body style="margin:0;padding:16px;font-family:'Microsoft YaHei','微软雅黑',arial,sans-serif">
 <table width="580" cellpadding="0" cellspacing="0" style="border:1px solid #ddd">
 <tr><td style="background:#4f46e5;padding:16px;text-align:center;color:white;font-size:18px"><b>技术热点日报</b><br><span style="font-size:12px">{date}</span></td></tr>
 <tr><td style="padding:12px">
-<h3 style="margin:0 0 8px;font-size:14px">热门关键词 Top 10</h3>
+<h3 style="margin:0 0 8px;font-size:14px">今日推荐文章</h3>
+<p style="font-size:12px;color:#666;margin:0 0 8px">基于热门关键词通过向量检索匹配</p>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #eee">
-<tr style="background:#f0f0f0"><th style="padding:6px">排行</th><th style="padding:6px;text-align:left">关键词</th><th style="padding:6px;text-align:right">次数</th></tr>
-{rank_rows}
+<tr style="background:#f0f0f0"><th style="padding:6px">#</th><th style="padding:6px;text-align:left">文章</th><th style="padding:6px;text-align:right">来源</th></tr>
+{rows}
 </table>
 </td></tr>
-<tr><td style="padding:0 12px 12px">
-<h3 style="margin:0 0 8px;font-size:14px">数据来源分布</h3>
-<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #eee">
-<tr style="background:#f0f0f0"><th style="padding:6px;text-align:left">来源</th><th style="padding:6px;text-align:right">文章数</th><th style="padding:6px;text-align:right">占比</th></tr>
-{src_rows}
-</table>
-</td></tr>
-<tr><td style="padding:10px;text-align:center;font-size:10px;color:#999;border-top:1px solid #eee">由 Realtime Trends Platform 自动生成</td></tr>
+<tr><td style="padding:10px;text-align:center;font-size:10px;color:#999;border-top:1px solid #eee">由 Realtime Trends Platform + Qdrant 向量检索生成</td></tr>
 </table></body></html>"""

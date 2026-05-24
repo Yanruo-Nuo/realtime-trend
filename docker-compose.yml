@@ -11,6 +11,9 @@ services:
     environment:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - DASHSCOPE_KEY=${DASHSCOPE_KEY:-sk-080eae809b59445c99f9cd7241ccc6e1}
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - KAFKA_TOPIC=raw_tech_feeds
       - SMTP_HOST=smtp.qq.com
@@ -18,11 +21,15 @@ services:
       - SMTP_USER=2627269723@qq.com
       - SMTP_PASS=bqzewfpqqiimdifi
       - MAIL_TO=2627269723@qq.com
+    networks:
+      - realtime-trend
 
   redis:
     image: redis:7-alpine
     ports:
       - "6380:6379"
+    networks:
+      - realtime-trend
 
   spark-submit:
     build: .
@@ -39,3 +46,8 @@ services:
       spark-submit --master local[2]
       --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5
       /app/streaming/spark_job.py
+    networks:
+      - realtime-trend
+
+networks:
+  realtime-trend:

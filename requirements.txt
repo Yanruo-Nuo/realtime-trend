@@ -8,3 +8,5 @@ jieba==0.42.1
 nltk==3.9.1
 prometheus-client==0.21.1
 kafka-python==2.0.2
+qdrant-client==1.18.0
+dashscope==1.25.18
