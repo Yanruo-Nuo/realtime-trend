@@ -11,7 +11,7 @@ QDRANT_PORT = int(os.environ.get("QDRANT_PORT", "6333"))
 TOP_K_PER_KEYWORD = 5     # 每个关键词 search top K
 MAX_ARTICLES = 20         # 邮件最终最多展示文章数
 
-ARTICLE_PAYLOAD_FIELDS = ["title", "url", "source"]
+ARTICLE_PAYLOAD_FIELDS = ["title", "url", "source", "summary"]
 
 
 def _embed(text: str) -> list[float]:
@@ -57,6 +57,7 @@ def search_keyword(keyword: str, top_k: int = TOP_K_PER_KEYWORD) -> list[dict]:
                 "title": p.get("title", ""),
                 "url": p.get("url", ""),
                 "source": p.get("source", ""),
+                "summary": (p.get("summary") or "")[:150],
                 "score": round(h.score, 3),
             })
         return results

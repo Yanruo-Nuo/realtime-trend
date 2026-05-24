@@ -41,15 +41,17 @@ def build_digest_html(articles: list[dict]) -> str:
 
     rows = ""
     if not articles:
-        rows = "<tr><td colspan=\"3\" style=\"padding:16px;text-align:center;color:#999\">暂无推荐文章</td></tr>"
+        rows = "<tr><td colspan=\"4\" style=\"padding:16px;text-align:center;color:#999\">暂无推荐文章</td></tr>"
     else:
         for i, a in enumerate(articles[:20], 1):
             source = a.get("source", "?")
             title = a.get("title", "")
             url = a.get("url", "")
-            score = a.get("score", 0)
+            summary = a.get("summary", "")
             link = f"<a href=\"{url}\" style=\"color:#4f46e5;text-decoration:none\">{title}</a>" if url else title
-            rows += f"<tr><td style=\"padding:8px;text-align:center;vertical-align:top;font-size:13px;color:#666\">{i}</td><td style=\"padding:8px;font-size:14px\">{link}</td><td style=\"padding:8px;text-align:right;font-size:12px;color:#999;white-space:nowrap\">{source}</td></tr>"
+            rows += f"<tr><td style=\"padding:6px;text-align:center;vertical-align:top;font-size:13px;color:#666;width:30px\">{i}</td>"
+            rows += f"<td style=\"padding:6px;font-size:14px\">{link}<br><span style=\"font-size:12px;color:#666\">{summary}</span></td>"
+            rows += f"<td style=\"padding:6px;text-align:right;font-size:12px;color:#999;white-space:nowrap;width:80px\">{source}</td></tr>"
 
     return f"""<html><body style="margin:0;padding:16px;font-family:'Microsoft YaHei','微软雅黑',arial,sans-serif">
 <table width="580" cellpadding="0" cellspacing="0" style="border:1px solid #ddd">
@@ -58,7 +60,7 @@ def build_digest_html(articles: list[dict]) -> str:
 <h3 style="margin:0 0 8px;font-size:14px">今日推荐文章</h3>
 <p style="font-size:12px;color:#666;margin:0 0 8px">基于热门关键词通过向量检索匹配</p>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #eee">
-<tr style="background:#f0f0f0"><th style="padding:6px">#</th><th style="padding:6px;text-align:left">文章</th><th style="padding:6px;text-align:right">来源</th></tr>
+<tr style="background:#f0f0f0"><th style="padding:6px;width:30px">#</th><th style="padding:6px;text-align:left">文章</th><th style="padding:6px;text-align:right;width:80px">来源</th></tr>
 {rows}
 </table>
 </td></tr>
