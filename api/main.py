@@ -9,7 +9,7 @@ from fastapi.responses import Response
 
 from api.models import HotTrend, SourceSummary, HealthResponse
 from digest.mailer import build_digest_html, send_digest
-from digest.scheduler import start_scheduler
+# from digest.scheduler import start_scheduler
 
 REDIS_HOST = os.environ.get("REDIS_HOST", "redis")
 REDIS_PORT = int(os.environ.get("REDIS_PORT", "6379"))
@@ -36,9 +36,9 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         print(f"Redis connection failed: {e}")
         _redis = None
-    scheduler = start_scheduler()
+    # scheduler = start_scheduler()
     yield
-    scheduler.shutdown()
+    # scheduler.shutdown()
     if _redis:
         _redis.close()
 
