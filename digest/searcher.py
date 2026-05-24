@@ -36,6 +36,35 @@ def _embed(text: str) -> list[float]:
         return []
 
 
+def _is_bad_summary(title: str, summary: str) -> bool:
+    """判断摘要是否质量差（和标题相同或太短）"""
+    if not summary or len(summary) < 10:
+        return True
+    return summary.strip()[:20] == title.strip()[:20]
+
+
+def _llm_summarize(title: str) -> str:
+    """用 LLM 从标题生成一句话摘要"""
+    try:
+        import dashscope
+        dashscope.api_key = os.environ.get("DASHSCOPE_KEY", "")
+        from dashscope import Generation
+        prompt = f"根据标题「{title}」用一句话概括这篇文章可能的核心内容，15字以内，不要评价，不要开头语。"
+        resp = Generation.call(
+            model="qwen-plus",
+            messages=[{"role": "system", "content": "你是一个专业的摘要助手，输出简洁准确的一句話摘要，不超过15字。"},
+                      {"role": "user", "content": prompt}],
+            max_tokens=50,
+            temperature=0.1,
+        )
+        if resp.status_code == 200:
+            text = resp.output.choices[0]["message"]["content"].strip()
+            return text[:80]
+    except Exception as e:
+        logger.warning(f"LLM summary failed [{title[:20]}]: {e}")
+    return ""
+
+
 def search_keyword(keyword: str, top_k: int = TOP_K_PER_KEYWORD) -> list[dict]:
     """搜一个关键词，返回文章列表 [{title, url, source, score}]"""
     emb = _embed(keyword)
@@ -53,11 +82,15 @@ def search_keyword(keyword: str, top_k: int = TOP_K_PER_KEYWORD) -> list[dict]:
         results = []
         for h in hits:
             p = h.payload or {}
+            title = p.get("title", "")
+            raw_summary = (p.get("summary") or "")[:150]
+            if _is_bad_summary(title, raw_summary):
+                raw_summary = _llm_summarize(title) or raw_summary[:80]
             results.append({
-                "title": p.get("title", ""),
+                "title": title,
                 "url": p.get("url", ""),
                 "source": p.get("source", ""),
-                "summary": (p.get("summary") or "")[:150],
+                "summary": raw_summary[:150],
                 "score": round(h.score, 3),
             })
         return results

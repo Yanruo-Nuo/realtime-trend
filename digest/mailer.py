@@ -48,9 +48,6 @@ def build_digest_html(articles: list[dict]) -> str:
             title = a.get("title", "")
             url = a.get("url", "")
             summary = a.get("summary", "")
-            # 过滤掉和标题相同的劣质摘要
-            if summary and (summary.strip()[:20] == title.strip()[:20] or len(summary) < 10):
-                summary = ""
             summary_display = f"<br><span style=\"font-size:12px;color:#666\">{summary}</span>" if summary else ""
             link = f"<a href=\"{url}\" style=\"color:#4f46e5;text-decoration:none\">{title}</a>" if url else title
             rows += f"<tr><td style=\"padding:6px;text-align:center;vertical-align:top;font-size:13px;color:#666;width:30px\">{i}</td>"
