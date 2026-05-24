@@ -39,24 +39,39 @@ def send_digest(html_body: str, subject: str = None) -> bool:
 
 
 def build_digest_html(trends: list[dict], sources: dict) -> str:
-    rows = ""
-    for i, t in enumerate(trends[:10], 1):
-        bar = "█" * min(t["count"] // 2 + 1, 40)
-        rows += f"<tr><td>{i}</td><td>{t['keyword']}</td><td>{bar} {t['count']}</td></tr>\n"
-    source_rows = ""
-    for name, count in sorted(sources.items(), key=lambda x: -x[1]):
-        source_rows += f"<tr><td>{name}</td><td>{count}</td></tr>\n"
     date = datetime.now().strftime('%Y-%m-%d')
-    return f"""<html><body style="font-family:sans-serif;padding:20px">
-<h2>📊 技术热点日报 — {date}</h2>
-<h3>过去 24 小时 Top 10</h3>
-<table border="1" cellpadding="8" style="border-collapse:collapse">
-<tr style="background:#f0f0f0"><th>#</th><th>关键词</th><th>提及次数</th></tr>
-{rows}
-</table>
-<h3>各源数据量</h3>
-<table border="1" cellpadding="8" style="border-collapse:collapse">
-<tr style="background:#f0f0f0"><th>来源</th><th>文章数</th></tr>
-{source_rows}
-</table>
-</body></html>"""
+
+    # Top 10 排行榜条形图
+    rank_rows = ""
+    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+    for i, t in enumerate(trends[:10], 1):
+        medal = medals.get(i, f"<span style='color:#999'>{i:2d}</span>")
+        bar_width = min(int(t["count"] / max(trends[0]["count"], 1) * 100), 100)
+        bar = f"<div style='background:linear-gradient(90deg,#6366f1,#818cf8);width:{bar_width}%;height:20px;border-radius:4px;min-width:4px'></div>"
+        rank_rows += f"<tr><td style='text-align:center;padding:6px'>{medal}</td><td style='padding:6px'><b>{t['keyword']}</b></td><td style='width:60%;padding:6px'>{bar}</td><td style='text-align:right;padding:6px;color:#666'>{t['count']}次</td></tr>\n"
+
+    # 各源数据量
+    src_rows = ""
+    total = sum(sources.values())
+    for name, count in sorted(sources.items(), key=lambda x: -x[1]):
+        pct = f"{count/total*100:.0f}%" if total > 0 else ""
+        src_rows += f"<tr><td style='padding:6px'>{name}</td><td style='padding:6px;text-align:right'>{count}篇</td><td style='padding:6px;color:#999'>{pct}</td></tr>\n"
+
+    return f"""<html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8fafc;padding:20px;color:#1e293b">
+<div style="max-width:600px;margin:0 auto;background:white;border-radius:12px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.05)">
+<div style="background:linear-gradient(135deg,#6366f1,#8b5cf6);padding:24px;text-align:center">
+<h1 style="margin:0;font-size:20px;color:white">📊 技术热点日报</h1>
+<p style="margin:6px 0 0;color:rgba(255,255,255,0.8);font-size:14px">{date}</p>
+</div>
+<div style="padding:20px">
+<h2 style="font-size:16px;margin:0 0 12px">🔥 今日热词 Top 10</h2>
+<table style="width:100%;border-collapse:collapse">{rank_rows}</table>
+</div>
+<div style="padding:0 20px 20px">
+<h2 style="font-size:16px;margin:0 0 12px">📡 各源数据量</h2>
+<table style="width:100%;border-collapse:collapse">{src_rows}</table>
+</div>
+<div style="padding:0 20px 20px;text-align:center;font-size:12px;color:#94a3b8">
+<p>由 Realtime Trends Platform · Spark Streaming + Redis + FastAPI 自动生成</p>
+</div>
+</div></body></html>"""
